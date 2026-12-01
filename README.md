@@ -58,3 +58,10 @@
 - 版權：© 2026 steve19860004。
 - **獨立重製聲明**：本專案為獨立重製，以全新程式碼撰寫，未複製任何第三方 App 原始碼；與「Android補強整合CN／Android_Enhancer_CN」無關，亦非其官方版本。
 - 本程式不提供任何擔保，使用風險自負。請僅用於自己的裝置與合法用途。
+
+## ☕ 支持開發・回報問題
+
+本工具永久免費、不鎖功能，大部分改進來自網友回報。
+
+- 覺得好用：[請開發者喝杯咖啡](https://steve19860004.github.io/timeline-macrodroid-guide/support.html?app=toolbox)
+- 遇到問題或想要新功能：[回報 bug／提建議](https://github.com/steve19860004/android-enhancer-tw/issues/new/choose)（請附上機型、系統版本與操作步驟）

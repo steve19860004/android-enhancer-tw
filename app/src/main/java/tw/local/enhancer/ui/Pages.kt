@@ -703,6 +703,12 @@ class Pages(private val act: MainActivity) {
             button("匯出備份") { act.startExport() }
             button("匯入還原") { act.startImport() }
         }
+        card(root, "☕ 支持開發・回報問題") {
+            hint("本 App 永久免費、不鎖功能。大部分改進來自網友回報；覺得好用的話，歡迎請開發者喝杯咖啡，讓工具繼續更新。")
+            button("☕ 支持開發（贊助）", primary = true) { openUrl("https://steve19860004.github.io/timeline-macrodroid-guide/support.html?app=toolbox") }
+            button("🐞 回報 bug") { openUrl("https://github.com/steve19860004/android-enhancer-tw/issues/new?template=bug.yml") }
+            button("💡 提功能建議") { openUrl("https://github.com/steve19860004/android-enhancer-tw/issues/new?template=feature.yml") }
+        }
         card(root, "關於") {
             val v = runCatching { act.packageManager.getPackageInfo(act.packageName, 0).versionName }.getOrNull() ?: "?"
             text("免Root百寶箱 v$v", bold = true)
@@ -714,5 +720,10 @@ class Pages(private val act: MainActivity) {
                 runCatching { act.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("https://github.com/steve19860004/android-enhancer-tw"))) }
             }
         }
+    }
+
+    private fun openUrl(url: String) {
+        runCatching { act.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(url))) }
+            .onFailure { act.toast("找不到瀏覽器") }
     }
 }
