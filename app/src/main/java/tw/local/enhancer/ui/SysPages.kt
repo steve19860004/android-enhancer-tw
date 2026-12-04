@@ -26,6 +26,7 @@ import tw.local.enhancer.feature.clicker.ClickerService
 import tw.local.enhancer.feature.clicker.Script
 import tw.local.enhancer.feature.clicker.Scripts
 import tw.local.enhancer.feature.sys.SysTools
+import tw.local.enhancer.feature.linefix.LineFix
 import tw.local.enhancer.feature.volume.VolumeBooster
 import tw.local.enhancer.feature.mock.MockLocation
 import tw.local.enhancer.feature.msglog.MsgLog
@@ -88,6 +89,91 @@ class SysPages(private val act: MainActivity, private val pages: Pages) {
             hint("vivo「自啟動／關聯啟動」是專屬設定，Shizuku 設不到，請另到「設定→應用與權限→權限管理→自啟動」手動開；FCM 被殺是系統層級，保活能大幅改善但非 100%。")
         }
     }
+    // ---- LINE 通知延遲修復（陸版，一步一步；免 Shizuku 也能照做）----
+    fun lineFix(root: LinearLayout) = with(ui) {
+        card(root, "LINE 通知延遲修復（陸版，一步一步）") {
+            hint("陸版常見：LINE 通知很慢、要打開 LINE 訊息才一次跳出來。原因是 LINE 通知走 Google 推播（FCM），陸版省電會把 Google Play 服務和 LINE 一起凍結。照 ①→⑦ 做，狀態有 ✗ 的先處理。有 Shizuku 直接按②；沒有也能照步驟手動設。")
+            val st = text("檢查中…", 12.5f, color = textSub)
+            App.bg { val s = LineFix.status(act); App.ui { st.text = s.text } }
+            button("重新檢查狀態") {
+                App.bg {
+                    val s = LineFix.status(act)
+                    App.ui { st.text = s.text; act.toast(if (s.problems == 0) "能自動檢查的項目都 OK" else "還有 ${s.problems} 項要處理") }
+                }
+            }
+
+            text("① Google 基礎服務要開", bold = true)
+            hint("Google Play 服務被停用，LINE 就完全收不到推播。小米：帳號與同步 → 最下面「Google 基礎服務」打開；vivo／iQOO 等其他廠牌：到設定搜尋「Google」。有 Shizuku 的話按②也會自動重新啟用。")
+            button("開啟「帳號與同步」") { go(listOf(Intent(Settings.ACTION_SYNC_SETTINGS))) }
+
+            text("② 一鍵修好能自動修的（需 Shizuku）", bold = true)
+            hint("對 LINE、Google Play 服務、Google 服務框架：加電池白名單、允許背景執行、開通知權限。重開機會自動重套。")
+            button("一鍵修 LINE 通知", primary = true) {
+                if (!LineFix.lineInstalled(act)) { act.toast("沒找到 LINE，請先安裝"); return@button }
+                if (!Shell.ready()) { pages.requestShizuku(); return@button }
+                act.toast("處理中…")
+                App.bg { val log = LineFix.fixAll(act); App.ui { act.showText("LINE 通知修復結果", log); act.render() } }
+            }
+
+            text("③ LINE 通知全部打開", bold = true)
+            hint("「允許通知」打開；裡面的「訊息」等類別也要開，並開啟橫幅（懸浮通知）、鎖定畫面顯示、聲音。")
+            button("開啟 LINE 通知設定") { go(listOf(LineFix.notifSettings(LineFix.LINE), LineFix.appDetails(LineFix.LINE))) }
+
+            val brand = LineFix.brand()
+            text("④ 自啟動要允許（手動，Shizuku 也設不到）", bold = true)
+            hint(when (brand) {
+                LineFix.Brand.XIAOMI -> "清單裡把 LINE 打開。打不開的話：LINE 的應用程式資訊 → 自啟動。"
+                LineFix.Brand.VIVO -> "清單裡把 LINE 打開（有「關聯啟動」也一起開）。打不開的話：設定 → 應用與權限 → 權限管理 → 自啟動。"
+                LineFix.Brand.OPPO -> "清單裡把 LINE 打開。新版 ColorOS 在 LINE 的應用程式資訊裡「允許自動啟動」。"
+                LineFix.Brand.OTHER -> "會開 LINE 的應用程式資訊，裡面有「自啟動／自動啟動」就打開；沒有這個選項的手機可以跳過。"
+            })
+            button("開啟自啟動管理") {
+                val list = LineFix.autostartIntents()
+                val i = LineFix.openFirst(act, list)
+                when {
+                    i < 0 -> act.toast("打不開，請到系統設定手動找「自啟動」")
+                    i == list.lastIndex && brand != LineFix.Brand.OTHER -> act.toast("找不到廠牌的自啟動頁，已開 LINE 的應用程式資訊，請在裡面找「自啟動」")
+                    else -> {}
+                }
+            }
+
+            text("⑤ 耗電設「無限制」（LINE 和 Google Play 服務都要）", bold = true)
+            hint(when (brand) {
+                LineFix.Brand.XIAOMI -> "小米：省電策略 → 無限制。"
+                LineFix.Brand.VIVO -> "vivo／iQOO：在應用程式資訊找「耗電／電池」→ 允許後台高耗電；或 設定 → 電池 → 後台耗電管理。"
+                else -> "電池／耗電 → 不受限制（無限制）。"
+            } + " Google Play 服務要在應用程式清單開「顯示系統程式」才看得到，用下面按鈕可以直接跳過去。")
+            button("LINE 耗電設定") { go(LineFix.batteryIntents(act, LineFix.LINE)) }
+            button("Google Play 服務 耗電設定") { go(LineFix.batteryIntents(act, LineFix.GMS)) }
+
+            text("⑥ 多工畫面鎖定 LINE（手動）", bold = true)
+            hint("打開 LINE → 進多工（最近使用）畫面 → 把 LINE 的卡片往下拉或長按，選「鎖定」。這樣一鍵清理就不會把它清掉。")
+
+            text("⑦ 測試推播有沒有連上", bold = true)
+            hint("會開撥號畫面並填好 *#*#426#*#*。沒自動跳出診斷頁的話，把最後一個 # 刪掉再打一次。看到 Connected 就是推播連上了；有的陸版撥號程式不支援這組碼，就跳過。")
+            button("開啟 FCM 測試") { go(listOf(LineFix.fcmTestIntent())) }
+            button("推播卡住了？強制重連（需 Shizuku）") {
+                if (!Shell.ready()) { pages.requestShizuku(); return@button }
+                App.bg { SysTools.reconnectFcm(); App.ui { act.toast("已重啟 Google Play 服務，稍等一下推播會重連") } }
+            }
+
+            hint("──── 還是慢的話 ────\n" +
+                "1. 確認狀態都是 ✓，④⑥ 也做了。\n" +
+                "2. 重開機一次（白名單靠 Shizuku 重套，建議用可開機自動啟動的 Shizuku-Next）。\n" +
+                "3. 陸版的後台管理是系統層級的，做完能大幅改善，但沒辦法保證 100% 即時。\n" +
+                "4. FB、WhatsApp 等其他 App 也慢 → 用下面的「通知保活中心」。")
+            button("分享這個修法給朋友") {
+                val i = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, LineFix.shareText())
+                runCatching { act.startActivity(Intent.createChooser(i, "分享修法")) }
+            }
+        }
+    }
+
+    /** 依序嘗試開設定頁，全部失敗才提示 */
+    private fun go(intents: List<Intent>) {
+        if (LineFix.openFirst(act, intents) < 0) act.toast("這支手機打不開這個設定頁，請到系統設定手動找")
+    }
+
     fun apkExport(root: LinearLayout) = with(ui) {
         card(root, "APK 匯出備份（免 Shizuku）") {
             hint("把已安裝的 App 匯出成 APK 檔，方便換機、備份或分享。有分割檔的 App 會匯出成 .apks（zip）。不需要 Shizuku。")

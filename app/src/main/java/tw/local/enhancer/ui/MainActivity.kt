@@ -158,7 +158,7 @@ class MainActivity : Activity() {
         timelineStatus = null
         when (cur) {
             "sw" -> pages.switcher(content)
-            "comm" -> { pages.callMusic(content); sysPages.msgLog(content); sysPages.keepalive(content) }
+            "comm" -> { sysPages.lineFix(content); pages.callMusic(content); sysPages.msgLog(content); sysPages.keepalive(content) }
             "sys" -> { sysPages.appManage(content); pages.silentInstall(content); sysPages.apkExport(content); sysPages.dns(content); sysPages.animSpeed(content) }
             "scr" -> { sysPages.splitScreen(content); sysPages.darkMode(content); sysPages.volume(content) }
             "act" -> { pages.voice(content); pages.mapsMic(content); pages.translate(content); pages.circleSearch(content); pages.imeManager(content); pages.powerCamera(content) }
