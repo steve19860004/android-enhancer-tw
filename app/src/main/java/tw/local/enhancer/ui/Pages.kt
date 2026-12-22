@@ -311,10 +311,21 @@ class Pages(private val act: MainActivity) {
 
     fun strict(root: LinearLayout) = with(ui) {
         card(root, "智慧相容模式") {
-            hint("只需百寶箱無障礙服務。進入指定 App 時收起懸浮球、側欄與點擊面板，停止點擊。離開後面板自動回來，腳本需手動重啟。此模式不修改系統設定。")
-            toggle("自動管理百寶箱浮窗", SmartCompat.ENABLE) { SmartCompat.refresh() }
+            hint("開啟無障礙服務後，百寶箱會自動辨識可啟動的 App。螢幕鍵盤或子母畫面出現時收起懸浮球、側欄與點擊面板，停止點擊。結束後恢復面板，腳本需手動重啟。")
+            toggle("自動管理百寶箱浮窗", SmartCompat.ENABLE, true) { SmartCompat.refresh() }
+            toggle("自動偵測鍵盤與子母畫面", SmartCompat.AUTO, true) { SmartCompat.refresh() }
+            val excluded = Prefs.set(SmartCompat.EXCLUDE)
+            button("排除 App（選填，已排除 ${excluded.size} 個）") {
+                AppPicker.show(act, "這些 App 保持浮窗顯示", excluded) {
+                    Prefs.put(SmartCompat.EXCLUDE, it - act.packageName)
+                    SmartCompat.refresh()
+                    act.render()
+                }
+            }
+            if (excluded.isNotEmpty()) hint(excluded.joinToString("、") { Apps.label(act, it) })
+            hint("排除優先。若希望進入某個 App 就收起浮窗，可另設下方清單。")
             val selected = Prefs.set(SmartCompat.APPS)
-            button("選擇 App（已選 ${selected.size} 個）") {
+            button("一律收起（選填，已選 ${selected.size} 個）") {
                 AppPicker.show(act, "自動收起浮窗", selected) {
                     Prefs.put(SmartCompat.APPS, it - act.packageName)
                     SmartCompat.refresh()

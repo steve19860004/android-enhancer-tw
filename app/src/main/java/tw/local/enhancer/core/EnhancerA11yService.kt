@@ -6,6 +6,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.view.KeyEvent
+import android.view.accessibility.AccessibilityWindowInfo
 import android.view.accessibility.AccessibilityEvent
 import tw.local.enhancer.feature.photoguard.PhotoGuard
 import tw.local.enhancer.feature.strict.StrictMode
@@ -56,6 +57,44 @@ class EnhancerA11yService : AccessibilityService() {
         }
         registerReceiver(screenReceiver, f)
         TimelineFlow.attach(this)
+        scanApps()
+        scheduleCompatibility()
+    }
+
+    private var launchable = emptySet<String>()
+    private val handler = android.os.Handler(android.os.Looper.getMainLooper())
+    private val checkWindows = Runnable { if (instance === this) updateCompatibility() }
+
+    private fun scanApps() {
+        if (!Prefs.bool(SmartCompat.ENABLE, true) || !Prefs.bool(SmartCompat.AUTO, true)) return
+        tw.local.enhancer.App.bg {
+            val apps = runCatching { Apps.launchable(this).map { it.pkg }.toSet() }.getOrNull()
+            handler.post {
+                if (instance === this && apps != null) {
+                    launchable = apps
+                    updateCompatibility()
+                }
+            }
+        }
+    }
+
+    private fun scheduleCompatibility() {
+        if (!Prefs.bool(SmartCompat.ENABLE, true)) return
+        if (!handler.hasCallbacks(checkWindows)) handler.postDelayed(checkWindows, 120)
+    }
+
+    fun updateCompatibility() {
+        if (!Prefs.bool(SmartCompat.ENABLE, true)) return SmartCompat.evaluate("")
+        val ws = runCatching { windows }.getOrNull().orEmpty()
+        val focused = ws.firstOrNull { it.isFocused && it.type == AccessibilityWindowInfo.TYPE_APPLICATION }
+        val pkg = runCatching { focused?.root?.packageName?.toString() }.getOrNull()
+            ?.takeUnless { it in ignorePkgs } ?: foregroundPkg
+        if (pkg.isBlank() || pkg == packageName) return SmartCompat.evaluate("")
+        val keyboard = ws.any { it.type == AccessibilityWindowInfo.TYPE_INPUT_METHOD }
+        val pip = ws.any { it.isInPictureInPictureMode }
+        val eligible = (keyboard || pip) && Prefs.bool(SmartCompat.AUTO, true) &&
+            (pkg in launchable || runCatching { Apps.hasLaunch(this, pkg) }.getOrDefault(false))
+        SmartCompat.evaluate(pkg, eligible, keyboard, pip)
     }
 
     override fun onAccessibilityEvent(e: AccessibilityEvent) {
@@ -63,6 +102,8 @@ class EnhancerA11yService : AccessibilityService() {
         if (e.eventType == AccessibilityEvent.TYPE_WINDOWS_CHANGED &&
             (VoiceIntercept.enabled() || VoiceIntercept.capturing())
         ) scanWindows()
+        if (e.eventType == AccessibilityEvent.TYPE_WINDOWS_CHANGED ||
+            e.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) scheduleCompatibility()
         TimelineFlow.onEvent(e)
         val pkg = e.packageName?.toString() ?: return
         VoiceIntercept.onAnyPackage(this, pkg)
@@ -73,7 +114,7 @@ class EnhancerA11yService : AccessibilityService() {
             if (pkg !in ignorePkgs && pkg != foregroundPkg && Apps.isActivity(this, pkg, cls)) {
                 val prev = foregroundPkg
                 foregroundPkg = pkg
-                SmartCompat.refresh(pkg)
+                updateCompatibility()
                 onForeground(prev, pkg)
             }
         }
@@ -136,7 +177,8 @@ class EnhancerA11yService : AccessibilityService() {
     private fun cleanup() {
         if (instance == null) return
         ScrollTranslator.stop()
-        SmartCompat.refresh("")
+        handler.removeCallbacks(checkWindows)
+        SmartCompat.evaluate("")
         TimelineFlow.detach(this)
         runCatching { unregisterReceiver(screenReceiver) }
         instance = null
