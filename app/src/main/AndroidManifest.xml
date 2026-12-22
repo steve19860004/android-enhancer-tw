@@ -141,6 +141,10 @@
             android:name=".feature.timeline.TimelineShizuku$DailyReceiver"
             android:exported="false" />
 
+        <receiver
+            android:name=".feature.fcmguard.FcmGuard$Tick"
+            android:exported="false" />
+
         <provider
             android:name="rikka.shizuku.ShizukuProvider"
             android:authorities="${applicationId}.shizuku"

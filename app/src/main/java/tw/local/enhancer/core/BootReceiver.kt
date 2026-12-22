@@ -21,6 +21,7 @@ class BootReceiver : BroadcastReceiver() {
             }
         }
         tw.local.enhancer.feature.timeline.TimelineShizuku.scheduleDaily(ctx)
+        tw.local.enhancer.feature.fcmguard.FcmGuard.schedule(ctx)
         App.bg { if (Shell.ready()) tw.local.enhancer.feature.sys.SysTools.reapplyDark() }
         if (Prefs.bool(FloatingService.K_ENABLED) && Perms.overlay(ctx)) {
             runCatching { FloatingService.start(ctx) }

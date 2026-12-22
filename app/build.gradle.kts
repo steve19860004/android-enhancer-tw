@@ -11,8 +11,8 @@ android {
         applicationId = "tw.local.enhancer"
         minSdk = 29
         targetSdk = 35
-        versionCode = 26
-        versionName = "1.2.0"
+        versionCode = 27
+        versionName = "1.3.0"
         // 只打包 64 位元 ARM（近年手機都是），APK 從約 120MB 降到約 45MB；原版也只有 arm64
         ndk { abiFilters += listOf("arm64-v8a") }
     }

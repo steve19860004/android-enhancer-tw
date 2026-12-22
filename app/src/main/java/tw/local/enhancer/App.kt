@@ -30,6 +30,7 @@ class App : Application() {
                 if (Shell.ready()) tw.local.enhancer.feature.sys.SysTools.onShizukuReady()
             }
         }
+        runCatching { tw.local.enhancer.feature.fcmguard.FcmGuard.onAppStart(this) }
         // 上次若在守護中被殺掉，開啟時先把狀態還原，避免相簿一直斷網／ADB 一直關著
         bg {
             PhotoGuard.restoreIfStale(this)

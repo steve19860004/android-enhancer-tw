@@ -27,6 +27,7 @@ import tw.local.enhancer.feature.clicker.Script
 import tw.local.enhancer.feature.clicker.Scripts
 import tw.local.enhancer.feature.sys.SysTools
 import tw.local.enhancer.feature.linefix.LineFix
+import tw.local.enhancer.feature.fcmguard.FcmGuard
 import tw.local.enhancer.feature.volume.VolumeBooster
 import tw.local.enhancer.feature.mock.MockLocation
 import tw.local.enhancer.feature.msglog.MsgLog
@@ -57,6 +58,31 @@ class SysPages(private val act: MainActivity, private val pages: Pages) {
                     App.bg { val r = SysTools.setBlocked(p, false); App.ui { act.toast(if (r.ok) "已恢復" else "失敗：$r"); act.render() } }
                 }
             }
+        }
+    }
+    fun fcmGuard(root: LinearLayout) = with(ui) {
+        card(root, "推播守護（FCM Guard，測試中）") {
+            hint("定時檢查 Google Play 服務，並請它送一次推播心跳，減少通知延遲。不會重啟 Play 服務。\n・免 Shizuku：喚醒＋心跳\n・有 Shizuku：再加上補回電池白名單、小米不限制名單，以及救回被系統停止的 Play 服務")
+            toggle("開啟推播守護", FcmGuard.K_ON) { on ->
+                FcmGuard.schedule(act)
+                if (on) App.bg { val r = FcmGuard.guard(act, "開啟"); App.ui { act.toast(r); act.render() } }
+            }
+            text("檢查間隔（越短越耗電）", bold = true)
+            radios(FcmGuard.K_MIN, "30", listOf("15" to "15 分鐘", "30" to "30 分鐘（建議）", "60" to "60 分鐘")) { FcmGuard.schedule(act) }
+            hint("熄屏待機時，系統可能把時間往後延。")
+            val st = text("檢查中…", 12.5f, color = textSub)
+            App.bg { val s = FcmGuard.status(act); App.ui { st.text = s } }
+            button("立即守護一次", primary = true) {
+                act.toast("處理中…")
+                App.bg { val r = FcmGuard.guard(act, "手動"); App.ui { act.toast(r); act.render() } }
+            }
+            button("推播診斷（看是不是 Connected）") { go(FcmGuard.diagIntents()) }
+            text("要讓守護在背景活著，請手動設定這兩項", bold = true)
+            button("百寶箱和 Play 服務：允許自啟動") { go(FcmGuard.autostartIntents(act)) }
+            button("百寶箱：耗電設「無限制」") { go(LineFix.batteryIntents(act, act.packageName)) }
+            val log = FcmGuard.log()
+            if (log.isNotBlank()) { text("最近紀錄", bold = true); text(log, 12f, color = textSub) }
+            hint("「已送出心跳」只代表請求送出去了，不代表推播一定連上，請以推播診斷為準。小米沒有 Shizuku 時不能自動補名單，可以另外安裝 FCM Guard。")
         }
     }
     fun keepalive(root: LinearLayout) = with(ui) {
