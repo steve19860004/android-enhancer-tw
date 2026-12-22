@@ -1,5 +1,6 @@
 package tw.local.enhancer.ui
 
+import tw.local.enhancer.core.SmartCompat
 import android.app.AlertDialog
 import android.app.StatusBarManager
 import android.content.ComponentName
@@ -309,6 +310,26 @@ class Pages(private val act: MainActivity) {
     // =========================== Tab 4 ===========================
 
     fun strict(root: LinearLayout) = with(ui) {
+        card(root, "智慧相容模式") {
+            hint("只需百寶箱無障礙服務。進入指定 App 時收起懸浮球、側欄與點擊面板，停止點擊。離開後面板自動回來，腳本需手動重啟。此模式不修改系統設定。")
+            toggle("自動管理百寶箱浮窗", SmartCompat.ENABLE) { SmartCompat.refresh() }
+            val selected = Prefs.set(SmartCompat.APPS)
+            button("選擇 App（已選 ${selected.size} 個）") {
+                AppPicker.show(act, "自動收起浮窗", selected) {
+                    Prefs.put(SmartCompat.APPS, it - act.packageName)
+                    SmartCompat.refresh()
+                    act.render()
+                }
+            }
+            if (selected.isNotEmpty()) hint(selected.joinToString("、") { Apps.label(act, it) })
+            if (!Perms.a11y(act)) button("開啟無障礙設定") { Perms.openA11y(act) }
+            else hint("無障礙服務已啟用")
+            val log = Prefs.str(SmartCompat.LOG)
+            if (log.isNotBlank()) {
+                hint("最近切換紀錄（僅存本機）\n$log")
+                button("清除紀錄") { Prefs.remove(SmartCompat.LOG); act.render() }
+            }
+        }
         requirements(root, Req.WRITE_SECURE)
         card(root, "一鍵隱身（手動開關）") {
             hint("進銀行、支付或超商 App 前按一次「啟用隱身」，真的把所有無障礙服務暫停（可選一併關掉 ADB 與開發者選項）；出來後按「恢復」。不是偽裝數值，而是真的關掉，所以也會關掉本 App 自己的無障礙（捲動翻譯、自動點擊等），恢復後才會回來。")

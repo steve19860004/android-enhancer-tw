@@ -1,5 +1,6 @@
 package tw.local.enhancer.feature.clicker
 
+import tw.local.enhancer.core.SmartCompat
 import android.annotation.SuppressLint
 import android.app.AlertDialog
 import android.app.Notification
@@ -65,6 +66,17 @@ class ClickerService : Service() {
 
     override fun onCreate() {
         super.onCreate()
+        SmartCompat.attach(this) {
+            if (it) {
+                engine?.stop()
+                dialogs.forEach { it.hide() }
+                removeOverlays()
+            } else if (panel == null && running) {
+                addPanel()
+                rebuildMarkers()
+                dialogs.forEach { it.show() }
+            }
+        }
         wm = getSystemService(WindowManager::class.java)
         running = true
         val stopPi = PendingIntent.getService(
@@ -88,13 +100,14 @@ class ClickerService : Service() {
             script = Scripts.get(id) ?: Script(id = id)
             dirty = false
             removeOverlays()
-            addPanel()
-            rebuildMarkers()
+            if (!SmartCompat.paused) { addPanel(); rebuildMarkers() }
         }
         return START_NOT_STICKY
     }
 
     override fun onDestroy() {
+        SmartCompat.detach(this)
+        dialogs.toList().forEach { it.dismiss() }
         engine?.stop()
         removeOverlays()
         running = false
@@ -190,6 +203,7 @@ class ClickerService : Service() {
     // ---------------- 標記 ----------------
 
     private fun rebuildMarkers() {
+        if (SmartCompat.paused) return
         markers.forEach { runCatching { wm.removeView(it) } }
         markers.clear()
         script.steps.forEachIndexed { i, st ->
@@ -279,6 +293,7 @@ class ClickerService : Service() {
     // ---------------- 執行 ----------------
 
     private fun togglePlay() {
+        if (SmartCompat.paused) return
         engine?.let { if (it.isRunning()) { it.stop(); return } }
         if (script.steps.isEmpty()) { toast("先新增步驟"); return }
         Scripts.save(script); dirty = false
@@ -297,10 +312,15 @@ class ClickerService : Service() {
 
     // ---------------- 對話框 ----------------
 
+    private val dialogs = mutableSetOf<AlertDialog>()
+
     private fun overlayDialog(b: AlertDialog.Builder): AlertDialog {
         val d = b.create()
         d.window?.setType(WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY)
+        dialogs.add(d)
+        d.setOnDismissListener { dialogs.remove(d) }
         d.show()
+        if (SmartCompat.paused) d.hide()
         return d
     }
 

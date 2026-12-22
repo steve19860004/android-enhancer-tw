@@ -1,5 +1,6 @@
 package tw.local.enhancer.feature.switcher
 
+import tw.local.enhancer.core.SmartCompat
 import android.annotation.SuppressLint
 import android.app.Notification
 import android.app.PendingIntent
@@ -86,6 +87,9 @@ class FloatingService : Service() {
 
     override fun onCreate() {
         super.onCreate()
+        SmartCompat.attach(this) {
+            if (it) removeAll() else setupViews()
+        }
         wm = getSystemService(WindowManager::class.java)
         running = true
         goForeground()
@@ -139,6 +143,7 @@ class FloatingService : Service() {
     private fun overlayType() = WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
 
     private fun setupViews() {
+        if (SmartCompat.paused) return
         removeAll()
         if (Prefs.bool(K_BALL, true)) addBall()
         if (Prefs.bool(K_SIDEBAR, false)) addSidebar()
@@ -297,6 +302,7 @@ class FloatingService : Service() {
     }
 
     private fun showFan(ax: Int, ay: Int) {
+        if (SmartCompat.paused || !running) return
         fan?.let { runCatching { wm.removeView(it) } }
         fan = null
         val s = screenSize(this)
@@ -323,6 +329,7 @@ class FloatingService : Service() {
     }
 
     override fun onDestroy() {
+        SmartCompat.detach(this)
         removeAll()
         running = false
         super.onDestroy()

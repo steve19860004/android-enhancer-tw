@@ -73,6 +73,7 @@ class EnhancerA11yService : AccessibilityService() {
             if (pkg !in ignorePkgs && pkg != foregroundPkg && Apps.isActivity(this, pkg, cls)) {
                 val prev = foregroundPkg
                 foregroundPkg = pkg
+                SmartCompat.refresh(pkg)
                 onForeground(prev, pkg)
             }
         }
@@ -135,6 +136,7 @@ class EnhancerA11yService : AccessibilityService() {
     private fun cleanup() {
         if (instance == null) return
         ScrollTranslator.stop()
+        SmartCompat.refresh("")
         TimelineFlow.detach(this)
         runCatching { unregisterReceiver(screenReceiver) }
         instance = null
