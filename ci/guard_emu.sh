@@ -42,11 +42,17 @@ adb shell am force-stop $L; sleep 1; tick $T; until_ 25 stopped $L false
 want "時間軸助手把 LINE AI 叫醒" $(stopped $L) false; until_ 20 has $L on; want "LINE AI 醒來後自己打開無障礙" $(has $L) on
 adb shell pm grant $E android.permission.WRITE_SECURE_SETTINGS; adb shell pm grant $T android.permission.WRITE_SECURE_SETTINGS
 
+echo "== 6. 嚴格模式／一鍵隱身期間要暫停"
+adb shell "pm enable $E/tw.local.blackbox.Guard\\\$Pause" >/dev/null; adb shell settings put secure enabled_accessibility_services $AE; tick $L; tick $T; sleep 10
+want "暫停時不打開 LINE AI" $(has $L) off
+adb shell "pm default-state $E/tw.local.blackbox.Guard\\\$Pause" >/dev/null; tick $L; tick $T; until_ 15 has $L on; until_ 15 has $T on
+want "解除後恢復 LINE AI" $(has $L) on; want "解除後恢復時間軸" $(has $T) on
+
 echo "== 3. 一般重開機"
 adb shell am force-stop $L; adb shell settings put secure enabled_accessibility_services $AE:$AT
-boot; until_ 90 stopped $L false; until_ 30 has $L on; sleep 5
+sleep 20; boot; until_ 90 stopped $L false; until_ 30 has $L on; sleep 5
 want "開機後百寶箱／時間軸自動叫醒 LINE AI" $(stopped $L) false
-for p in $E $L $T; do want "$p 無障礙開著" $(has $p) on; done
+for p in $E $L $T; do want "$p 無障礙開著" $(has $p) on; want "$p 授權重開機後還在" "$(sh_ dumpsys package $p | grep -c 'WRITE_SECURE_SETTINGS: granted=true')" 1; done
 
 echo "== 4. 三支同時被強制停止（最糟情況）"
 for p in $E $L $T; do adb shell am force-stop $p; done; sleep 3
@@ -62,12 +68,6 @@ want "LINE AI 保持停止" $(stopped $L) true; want "無障礙保持關閉" $(h
 adb shell monkey -p $L -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; sleep 4
 adb shell settings put secure enabled_accessibility_services $AE:$AL:$AT; sleep 2; sh_ content call --uri content://$L.blackbox --method guard_on >/dev/null
 
-echo "== 6. 嚴格模式／一鍵隱身期間要暫停"
-adb shell "pm enable $E/tw.local.blackbox.Guard\\\$Pause" >/dev/null; adb shell settings put secure enabled_accessibility_services $AE; tick $L; tick $T; sleep 10
-want "暫停時不打開 LINE AI" $(has $L) off
-adb shell "pm default-state $E/tw.local.blackbox.Guard\\\$Pause" >/dev/null; tick $L; tick $T; until_ 15 has $L on; until_ 15 has $T on
-want "解除後恢復 LINE AI" $(has $L) on; want "解除後恢復時間軸" $(has $T) on
-
 echo "== 7. 沒授權時要跳通知"
 adb shell pm revoke $T android.permission.WRITE_SECURE_SETTINGS; adb shell pm revoke $E android.permission.WRITE_SECURE_SETTINGS; adb shell pm revoke $L android.permission.WRITE_SECURE_SETTINGS; sleep 2
 adb shell monkey -p $T -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; sleep 3
@@ -77,7 +77,7 @@ want "時間軸助手有跳提醒" "$(sh_ dumpsys notification --noredact | grep
 echo "== 8. 別的 App（一般權限）不能偷開關自動恢復"; sh_ su 10999 content call --uri content://$L.blackbox --method guard_off | head -2; want "LINE AI 自動恢復還開著" "$(sh_ dumpsys package $L | grep -A30 'enabledComponents' | grep -c 'Guard\$Tick' | awk '{print ($1>0)?"yes":"no"}')" yes
 
 echo "== 畫面"
-shot() { adb exec-out screencap -p > emu-out/$1.png; }
+shot() { adb exec-out screencap -p > emu-out/$1.png; echo "── 畫面 $1"; adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; sh_ cat /sdcard/u.xml | grep -oE 'text="[^"]+"[^>]*bounds="[^"]+"' | sed -E 's/text="([^"]+)".*bounds="([^"]+)"/   \2 \1/' | cut -c1-170; }
 adb shell cmd uimode night no; adb shell "am start -n $L/tw.local.blackbox.BlackBox\\\$Screen" >/dev/null; sleep 4; shot blackbox-lineai
 adb shell input swipe 500 1800 500 500 300; sleep 2; shot blackbox-lineai-2
 adb shell cmd uimode night yes; sleep 3; adb shell "am start -n $T/tw.local.blackbox.BlackBox\\\$Screen" >/dev/null; sleep 4; shot blackbox-timeline-dark

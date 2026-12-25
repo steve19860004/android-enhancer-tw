@@ -121,7 +121,7 @@ class SysPages(private val act: MainActivity, private val pages: Pages) {
     // ---- 守護中心：自製 App 不再隔天失效 ----
     fun guardHub(root: LinearLayout) = with(ui) {
         card(root, "🛟 守護中心（我的 App 不再隔天失效）") {
-            hint("陸版系統會在背景把 App 強制停止，無障礙也跟著被關。打開後，這些 App 會在開機後和每 15 分鐘互相檢查，誰倒了就叫醒，無障礙被關就自動打開。\n授權一次就好，之後重開機、Shizuku 沒開也有效。")
+            hint("陸版系統會在背景把 App 強制停止，無障礙也跟著被關。打開後，這些 App 會在開機後和大約每 15 分鐘互相檢查，誰倒了就叫醒，無障礙被關就自動打開。\n授權一次就好，之後重開機、Shizuku 沒開也有效。")
             val items = GuardHub.list(act)
             for (i in items) text(i.text(), 13.5f, color = if (i.ok) textMain else badColor)
             button("一鍵設定全部（需要 Shizuku）", primary = items.any { !it.ok }) {
