@@ -98,6 +98,15 @@
         </service>
 
         <service
+            android:name=".feature.guard.GuardService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Watches the user's own apps and restores them when the system stops them" />
+        </service>
+
+        <service
             android:name=".tiles.FanServiceTile"
             android:exported="true"
             android:icon="@drawable/ic_tile"

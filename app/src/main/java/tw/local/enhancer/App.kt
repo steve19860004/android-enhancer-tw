@@ -8,6 +8,7 @@ import android.os.Handler
 import android.os.Looper
 import org.lsposed.hiddenapibypass.HiddenApiBypass
 import tw.local.enhancer.core.Shell
+import tw.local.enhancer.feature.guard.GuardService
 import tw.local.enhancer.feature.photoguard.PhotoGuard
 import tw.local.enhancer.feature.strict.StrictMode
 import java.util.concurrent.Executors
@@ -31,7 +32,9 @@ class App : Application() {
             }
         }
         runCatching { tw.local.enhancer.feature.fcmguard.FcmGuard.onAppStart(this) }
-        tw.local.blackbox.Guard.beforeCheck = Runnable { StrictMode.restoreIfStale(this) }
+        tw.local.blackbox.Guard.beforeCheck = Runnable { StrictMode.restoreIfStale(this); GuardService.sync(this) }
+        tw.local.blackbox.Guard.onChanged = Runnable { GuardService.sync(this) }
+        if (GuardService.wanted(this)) GuardService.sync(this)
         // 上次若在守護中被殺掉，開啟時先把狀態還原，避免相簿一直斷網／ADB 一直關著
         bg {
             PhotoGuard.restoreIfStale(this)

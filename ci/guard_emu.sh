@@ -30,7 +30,7 @@ adb shell settings put secure enabled_accessibility_services $AE:$AT; sleep 1; w
 until_ 15 has $L on; want "LINE AI 自己把無障礙打開" $(has $L) on
 
 echo "== 2. 強制停止 LINE AI"
-adb shell am force-stop $L; sleep 2
+adb shell am force-stop $L
 echo "   停止後：stopped=$(stopped $L) 無障礙=$(has $L) 執行中=$(alive $L)"
 want "強制停止後進入停止狀態" $(stopped $L) true
 tick $E; until_ 25 stopped $L false; until_ 10 has $L on; sleep 3
@@ -63,7 +63,7 @@ want "手動點開百寶箱後，LINE AI 回來" $(stopped $L) false; want "時�
 for p in $E $L $T; do want "$p 無障礙回來" $(has $p) on; done
 
 echo "== 5. 使用者關掉自動恢復，就不可以硬叫醒"
-sh_ content call --uri content://$L.blackbox --method guard_off >/dev/null; sleep 1; adb shell am force-stop $L; sleep 1; tick $E; tick $T; sleep 12
+sleep 3; sh_ content call --uri content://$L.blackbox --method guard_off >/dev/null; sleep 1; adb shell am force-stop $L; sleep 1; tick $E; tick $T; sleep 12
 want "LINE AI 保持停止" $(stopped $L) true; want "無障礙保持關閉" $(has $L) off
 adb shell monkey -p $L -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; sleep 4
 adb shell settings put secure enabled_accessibility_services $AE:$AL:$AT; sleep 2; sh_ content call --uri content://$L.blackbox --method guard_on >/dev/null
@@ -75,6 +75,31 @@ adb shell settings put secure enabled_accessibility_services $AE:$AL; sleep 7
 want "時間軸助手有跳提醒" "$(sh_ dumpsys notification --noredact | grep -c '停止運作了' | awk '{print ($1>0)?"yes":"no"}')" yes
 
 echo "== 8. 別的 App（一般權限）不能偷開關自動恢復"; sh_ su 10999 content call --uri content://$L.blackbox --method guard_off | head -2; want "LINE AI 自動恢復還開著" "$(sh_ dumpsys package $L | grep -A30 'enabledComponents' | grep -c 'Guard\$Tick' | awk '{print ($1>0)?"yes":"no"}')" yes
+
+echo "== 9. 即時守護：不觸發定時檢查，看幾秒救回來"
+for p in $E $L $T; do adb shell pm grant $p android.permission.WRITE_SECURE_SETTINGS; done; sleep 2
+adb shell am start -n $E/$E.ui.MainActivity >/dev/null; adb shell settings put secure enabled_accessibility_services $AE:$AL:$AT; sleep 8; tick $E; tick $T; sleep 6
+want "百寶箱常駐守護有在跑" "$(sh_ dumpsys activity services $E | grep -c 'isForeground=true' | awk '{print ($1>0)?"yes":"no"}')" yes
+for x in $L $T; do
+  sleep 12; adb shell input keyevent 3; adb shell am force-stop $x; t0=$(date +%s); want "$x 確實被停" $(stopped $x) true
+  until_ 40 stopped $x false; until_ 20 has $x on; echo "   ⏱ $x 約 $(( $(date +%s)-t0 )) 秒救回來"
+  want "$x 即時被叫醒" $(stopped $x) false; want "$x 無障礙回來" $(has $x) on
+done
+echo "-- 兩支同時被清掉"; sleep 12; adb shell "am force-stop $L; am force-stop $T"; t0=$(date +%s)
+until_ 40 stopped $L false; until_ 40 stopped $T false; until_ 20 has $L on; until_ 20 has $T on; echo "   ⏱ 約 $(( $(date +%s)-t0 )) 秒"
+want "LINE AI 回來" $(stopped $L)$(has $L) falseon; want "時間軸回來" $(stopped $T)$(has $T) falseon
+
+echo "== 10. 從多工畫面隱藏"
+ex() { local f; f=$(sh_ dumpsys activity activities | grep -oE "flg=0x[0-9a-f]+ cmp=$1/" | head -1 | grep -oE '0x[0-9a-f]+'); [ -n "$f" ] && [ $(( f & 0x800000 )) != 0 ] && echo yes || echo no; }
+adb shell am start -n $E/$E.ui.MainActivity >/dev/null; sleep 4; want "本來有顯示" $(ex $E) no
+sh_ content call --uri content://$E.blackbox --method hide_on; sleep 2; want "隱藏後多工畫面看不到" $(ex $E) yes
+sh_ content call --uri content://$E.blackbox --method hide_off; sleep 2; want "恢復顯示" $(ex $E) no
+
+echo "== 11. 系統一直關無障礙，要先停手"
+sleep 125   # 讓前面的次數歸零
+for i in 1 2 3 4 5; do until_ 12 has $L on; adb shell settings put secure enabled_accessibility_services $AE:$AT; sleep 1; done
+sleep 12; want "停手，不再硬開" $(has $L) off; want "黑盒子有寫原因" "$(log_ $L | grep -c '先暫停 9 分鐘' | awk '{print ($1>0)?"yes":"no"}')" yes
+adb shell settings put secure enabled_accessibility_services $AE:$AL:$AT; sleep 3
 
 echo "== 畫面"
 shot() { adb exec-out screencap -p > emu-out/$1.png; echo "── 畫面 $1"; adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; sh_ cat /sdcard/u.xml | grep -oE 'text="[^"]+"[^>]*bounds="[^"]+"' | sed -E 's/text="([^"]+)".*bounds="([^"]+)"/   \2 \1/' | cut -c1-170; }

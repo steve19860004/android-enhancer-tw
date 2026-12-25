@@ -31,6 +31,7 @@ import tw.local.enhancer.feature.sys.SysTools
 import tw.local.enhancer.feature.linefix.LineFix
 import tw.local.enhancer.feature.fcmguard.FcmGuard
 import tw.local.enhancer.feature.guard.GuardHub
+import tw.local.enhancer.feature.guard.GuardService
 import tw.local.enhancer.feature.volume.VolumeBooster
 import tw.local.enhancer.feature.mock.MockLocation
 import tw.local.enhancer.feature.msglog.MsgLog
@@ -121,13 +122,23 @@ class SysPages(private val act: MainActivity, private val pages: Pages) {
     // ---- 守護中心：自製 App 不再隔天失效 ----
     fun guardHub(root: LinearLayout) = with(ui) {
         card(root, "🛟 守護中心（我的 App 不再隔天失效）") {
-            hint("陸版系統會在背景把 App 強制停止，無障礙也跟著被關。打開後，這些 App 會在開機後和大約每 15 分鐘互相檢查，誰倒了就叫醒，無障礙被關就自動打開。\n授權一次就好，之後重開機、Shizuku 沒開也有效。")
+            hint("陸版系統會在背景把 App 強制停止，無障礙也跟著被關。打開後，這些 App 會互相看著：誰被關掉，值班的百寶箱幾秒內就去叫醒；另外開機後和大約每 15 分鐘再檢查一次。無障礙被關也會自動打開。\n授權一次就好，之後重開機、Shizuku 沒開也有效。")
             val items = GuardHub.list(act)
             for (i in items) text(i.text(), 13.5f, color = if (i.ok) textMain else badColor)
             button("一鍵設定全部（需要 Shizuku）", primary = items.any { !it.ok }) {
                 if (!Shell.ready()) { pages.requestShizuku(); return@button }
                 act.toast("設定中…")
                 App.bg { val r = GuardHub.setup(act); App.ui { act.showText("設定結果", r); act.render() } }
+            }
+            val duty = Prefs.bool(GuardService.K_ON, true)
+            button(if (duty) "常駐守護：開著（按一下關掉）" else "常駐守護：關著（按一下打開）") {
+                Prefs.put(GuardService.K_ON, !duty); GuardService.sync(act); act.render()
+            }
+            hint("常駐守護會放一個低調的通知，讓百寶箱醒著值班。關掉的話，別的 App 被關掉可能要等到 15 分鐘左右才救得回來。")
+            val hid = Guard.hidden(act)
+            button(if (hid) "這些 App 在多工畫面恢復顯示" else "把這些 App 從多工畫面隱藏（避免順手滑掉）") {
+                if (!Shell.ready()) { pages.requestShizuku(); return@button }
+                App.bg { val r = GuardHub.hideAll(act, !hid); App.ui { act.showText("設定結果", r); act.render() } }
             }
             button("開手機的「自啟動」設定（一定要做）") { Guard.openAutostart(act, act.packageName) }
             button("百寶箱的黑盒子紀錄") { BlackBox.open(act) }

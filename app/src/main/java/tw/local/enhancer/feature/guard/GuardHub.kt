@@ -30,6 +30,17 @@ object GuardHub {
         Item(p, Apps.label(ctx, p), Guard.moduleIn(ctx, p), Guard.enabledIn(ctx, p), Guard.canWrite(ctx, p), Guard.isStopped(ctx, p))
     }
 
+    /** 一次把有模組的 App 都從多工畫面隱藏或恢復顯示。需要 Shizuku。 */
+    fun hideAll(ctx: Context, on: Boolean): String {
+        val lines = list(ctx).map { i ->
+            if (!i.module) return@map "・${i.name}：這個版本不支援"
+            if (i.pkg == ctx.packageName) { Guard.setHidden(ctx, on); return@map "✓ ${i.name}" }
+            val r = Shell.exec("content call --uri content://${i.pkg}.blackbox --method ${if (on) "hide_on" else "hide_off"}")
+            if ("hidden=$on" in r.toString()) "✓ ${i.name}" else "✗ ${i.name}：沒成功，請先更新這支 App"
+        }
+        return lines.joinToString("\n") + if (on) "\n\n隱藏後多工畫面看不到這些 App，要從桌面圖示打開。這是避免被順手滑掉，手機的「一鍵清理」還是可能關掉它們。" else ""
+    }
+
     /** 背景執行緒呼叫，需要 Shizuku。回傳白話結果。 */
     fun setup(ctx: Context): String {
         val log = StringBuilder()
@@ -52,7 +63,7 @@ object GuardHub {
         }
         if (log.contains("授權（") && LineFix.brand() == LineFix.Brand.XIAOMI)
             log.append("\n小米要先到「開發者選項」打開「USB 偵錯（安全設定）」，需要登入小米帳號和插 SIM 卡，開好後再按一次。")
-        log.append("\n最後一步要自己來：到手機設定把這些 App 的「自啟動」打開，並在多工畫面鎖住。")
+        log.append("\n最後一步要自己來：到手機設定把這些 App 的「自啟動」打開，並在多工畫面鎖住（或改用下面的「從多工畫面隱藏」，二選一）。")
         return log.toString().trim()
     }
 }
