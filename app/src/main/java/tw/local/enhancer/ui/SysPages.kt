@@ -17,6 +17,8 @@ import android.widget.LinearLayout
 import android.widget.ListView
 import android.widget.ProgressBar
 import android.widget.TextView
+import tw.local.blackbox.BlackBox
+import tw.local.blackbox.Guard
 import tw.local.enhancer.App
 import tw.local.enhancer.core.Apps
 import tw.local.enhancer.core.Perms
@@ -28,6 +30,7 @@ import tw.local.enhancer.feature.clicker.Scripts
 import tw.local.enhancer.feature.sys.SysTools
 import tw.local.enhancer.feature.linefix.LineFix
 import tw.local.enhancer.feature.fcmguard.FcmGuard
+import tw.local.enhancer.feature.guard.GuardHub
 import tw.local.enhancer.feature.volume.VolumeBooster
 import tw.local.enhancer.feature.mock.MockLocation
 import tw.local.enhancer.feature.msglog.MsgLog
@@ -115,6 +118,23 @@ class SysPages(private val act: MainActivity, private val pages: Pages) {
             hint("vivo「自啟動／關聯啟動」是專屬設定，Shizuku 設不到，請另到「設定→應用與權限→權限管理→自啟動」手動開；FCM 被殺是系統層級，保活能大幅改善但非 100%。")
         }
     }
+    // ---- 守護中心：自製 App 不再隔天失效 ----
+    fun guardHub(root: LinearLayout) = with(ui) {
+        card(root, "🛟 守護中心（我的 App 不再隔天失效）") {
+            hint("陸版系統會在背景把 App 強制停止，無障礙也跟著被關。打開後，這些 App 會在開機後和每 15 分鐘互相檢查，誰倒了就叫醒，無障礙被關就自動打開。\n授權一次就好，之後重開機、Shizuku 沒開也有效。")
+            val items = GuardHub.list(act)
+            for (i in items) text(i.text(), 13.5f, color = if (i.ok) textMain else badColor)
+            button("一鍵設定全部（需要 Shizuku）", primary = items.any { !it.ok }) {
+                if (!Shell.ready()) { pages.requestShizuku(); return@button }
+                act.toast("設定中…")
+                App.bg { val r = GuardHub.setup(act); App.ui { act.showText("設定結果", r); act.render() } }
+            }
+            button("開手機的「自啟動」設定（一定要做）") { Guard.openAutostart(act, act.packageName) }
+            button("百寶箱的黑盒子紀錄") { BlackBox.open(act) }
+            hint("要真的停用某個 App，請先到它的黑盒子頁關掉「自動恢復」，不然會被叫醒。使用嚴格模式或一鍵隱身的時候會自動暫停。")
+        }
+    }
+
     // ---- LINE 通知延遲修復（陸版，一步一步；免 Shizuku 也能照做）----
     fun lineFix(root: LinearLayout) = with(ui) {
         card(root, "LINE 通知延遲修復（陸版，一步一步）") {

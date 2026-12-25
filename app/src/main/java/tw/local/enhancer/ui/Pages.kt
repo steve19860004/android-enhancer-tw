@@ -738,6 +738,7 @@ class Pages(private val act: MainActivity) {
         card(root, "☕ 支持開發・回報問題") {
             hint("本 App 永久免費、不鎖功能。大部分改進來自網友回報；覺得好用的話，歡迎請開發者喝杯咖啡，讓工具繼續更新。")
             button("☕ 支持開發（贊助）", primary = true) { openUrl("https://steve19860004.github.io/timeline-macrodroid-guide/support.html?app=toolbox") }
+            button("🛟 黑盒子（被系統關掉的紀錄）") { tw.local.blackbox.BlackBox.open(act) }
             button("🐞 回報 bug") { openUrl("https://github.com/steve19860004/android-enhancer-tw/issues/new?template=bug.yml") }
             button("💡 提功能建議") { openUrl("https://github.com/steve19860004/android-enhancer-tw/issues/new?template=feature.yml") }
         }

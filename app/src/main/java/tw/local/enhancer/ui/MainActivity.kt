@@ -163,7 +163,7 @@ class MainActivity : Activity() {
             "scr" -> { sysPages.splitScreen(content); sysPages.darkMode(content); sysPages.volume(content) }
             "act" -> { pages.voice(content); pages.mapsMic(content); pages.translate(content); pages.circleSearch(content); pages.imeManager(content); pages.powerCamera(content) }
             "priv" -> { pages.strict(content); pages.photoGuard(content); sysPages.mockGps(content); sysPages.clicker(content); pages.timeline(content) }
-            else -> pages.settings(content)
+            else -> { sysPages.guardHub(content); pages.settings(content) }
         }
     }
 

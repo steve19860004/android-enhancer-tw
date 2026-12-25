@@ -1,0 +1,52 @@
+name: 守護中心模擬器測試
+
+# 三支 App 一起裝進 Android 模擬器，真的強制停止、重開機，看救不救得回來。只測試，不發佈。
+on:
+  push:
+    branches: [ blackbox ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  emu:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with: { repository: steve19860004/line-ai-reply, ref: blackbox, path: _lineai }
+      - uses: actions/checkout@v4
+        with: { repository: steve19860004/timeline-helper-app, ref: blackbox, path: _timeline }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "17" }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: "8.11.1" }
+      - name: 編譯三支 App
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+          gradle :app:assembleDebug --no-daemon -q && cp app/build/outputs/apk/debug/app-debug.apk enhancer.apk
+          (cd _lineai && gradle :app:assembleDebug --no-daemon -q && cp app/build/outputs/apk/debug/app-debug.apk ../lineai.apk)
+          (cd _timeline && gradle :app:assembleDebug --no-daemon -q && cp app/build/outputs/apk/debug/app-debug.apk ../timeline.apk)
+      - name: 開 KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 36
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          cores: 4
+          ram-size: 4096M
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          script: bash ci/guard_emu.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: guard-emu
+          retention-days: 3
+          path: emu-out/

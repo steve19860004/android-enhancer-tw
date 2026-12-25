@@ -5,6 +5,8 @@ import android.app.NotificationManager
 import android.content.ComponentName
 import android.content.Context
 import android.provider.Settings
+import tw.local.blackbox.BlackBox
+import tw.local.blackbox.Guard
 import tw.local.enhancer.App
 import tw.local.enhancer.core.Apps
 import tw.local.enhancer.core.Perms
@@ -36,6 +38,8 @@ object StrictMode {
     // 手動一鍵隱身（和自動嚴格模式共用設定，但各自記狀態）
     const val K_M_OFF_ADB = "t4_m_off_adb"      // 手動隱身時是否也關 ADB（預設否）
     private const val K_M_ACTIVE = "rt_t4_m_active"
+    private const val K_M_AT = "rt_t4_m_at"
+    private const val MANUAL_MAX_MS = 3600_000L
     private const val K_M_A11Y = "rt_t4_m_a11y"
     private const val K_M_ADB = "rt_t4_m_adb"
     private const val K_M_WIFI = "rt_t4_m_wifi"
@@ -82,6 +86,7 @@ object StrictMode {
         val a11y = Settings.Secure.getString(cr, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES) ?: ""
         Prefs.put(K_SAVED_A11Y, a11y)
         Prefs.put(K_ACTIVE, true)
+        if (Prefs.bool(K_OFF_A11Y)) Guard.pause(ctx, true)   // 先叫大家暫停自動恢復，不然無障礙會馬上被打開
         runCatching {
             Settings.Global.putInt(cr, ADB_WIFI, 0)
             Settings.Global.putInt(cr, Settings.Global.ADB_ENABLED, 0)
@@ -111,12 +116,17 @@ object StrictMode {
             }
         }
         Prefs.put(K_ACTIVE, false)
+        if (!manualActive()) Guard.pause(ctx, false)
         ctx.getSystemService(NotificationManager::class.java).cancel(NOTIF_ID)
     }
 
     fun restoreIfStale(ctx: Context) {
         val fg = tw.local.enhancer.core.EnhancerA11yService.instance?.foregroundPkg
         if (isActive() && fg !in Prefs.set(K_TARGETS)) restore(ctx)
+        // 一鍵隱身忘了按「恢復」：超過 1 小時就自動恢復，不然所有 App 的無障礙會一直關著
+        if (manualActive() && System.currentTimeMillis() - Prefs.long(K_M_AT) > MANUAL_MAX_MS && manualRestore(ctx)) {
+            BlackBox.note(ctx, "一鍵隱身超過 1 小時沒有恢復，已自動恢復無障礙")
+        }
     }
 
     private fun notifyActive(ctx: Context) {
@@ -147,6 +157,8 @@ object StrictMode {
             Prefs.put(K_M_DEV, Settings.Global.getInt(cr, Settings.Global.DEVELOPMENT_SETTINGS_ENABLED, 0))
         }
         Prefs.put(K_M_ACTIVE, true)
+        Prefs.put(K_M_AT, System.currentTimeMillis())
+        Guard.pause(ctx, true)
         return runCatching {
             // 真的停用全部無障礙（含本 App 自己的），不是偽裝
             Settings.Secure.putString(cr, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES, "")
@@ -175,6 +187,7 @@ object StrictMode {
             }
         }
         Prefs.put(K_M_ACTIVE, false)
+        if (!isActive()) Guard.pause(ctx, false)
         listOf(K_M_ADB, K_M_WIFI, K_M_DEV).forEach { Prefs.remove(it) }
         return true
     }
