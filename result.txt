@@ -1,0 +1,33 @@
+Android 16
+感測器：Gyroscope Linear Acceleration Proximity gyroscope linear_acceleration proximity 
+OK   手勢服務有在跑
+OK   走路不會誤觸
+OK   劈兩下開手電筒
+OK   再劈兩下關手電筒
+OK   在桌面轉腕開相機
+   目前畫面：    topResumedActivity=ActivityRecord{70031606 u0 com.android.camera2/com.android.camera.CameraActivity t8}
+OK   關螢幕時預設不偵測
+== 每個 App 各自設定
+OK   桌面時沒有鎖住螢幕
+   亮度覆寫（桌面）： offReason=OFF_BECAUSE_OF_USER; mBrightnessReason=manual; mCurrentScreenBrightness=0.39763778; mPendingRequestLocked=policy=BRIGHT, useProximitySensor=false, screenBrightnessOverride=NaN, screenAutoBrigh; mPowerRequest=policy=BRIGHT, useProximitySensor=false, screenBrightnessOverride=NaN, screenAutoBrightnessAdj;
+OK   開「設定」時不關螢幕
+   亮度覆寫（設定）： offReason=OFF_BECAUSE_OF_USER; mBrightnessReason=override(百寶箱：個別 App 設定); mCurrentScreenBrightness=0.39763778; mPendingRequestLocked=policy=BRIGHT, useProximitySensor=false, screenBrightnessOverride=NaN, screenAutoBrigh; mPowerRequest=policy=BRIGHT, useProximitySensor=false, screenBrightnessOverride=NaN, screenAutoBrightnessAdj;
+OK   離開後恢復
+   亮度覆寫（離開）： offReason=OFF_BECAUSE_OF_USER; mBrightnessReason=manual; mCurrentScreenBrightness=0.39763778; mPendingRequestLocked=policy=BRIGHT, useProximitySensor=false, screenBrightnessOverride=NaN, screenAutoBrigh; mPowerRequest=policy=BRIGHT, useProximitySensor=false, screenBrightnessOverride=NaN, screenAutoBrightnessAdj;
+== 翻面錄音
+OK   麥克風待命中沒打開
+OK   翻面開始錄
+OK   拿起來存檔
+   檔案：錄音 2026-12-27 15.20.24.m4a 91155 bytes
+   長度：7.015329
+OK   沒有當掉
+黑盒子：
+被強制停止｜系統說明：[FORCE STOP] stop tw.local.enhancer due to from pid 2883
+黑盒子開始記錄
+App 啟動
+手勢：開手電筒
+手勢：關手電筒
+手勢：開相機
+翻面錄音：開始
+翻面錄音：已存檔
+結果：13 過、0 沒過
