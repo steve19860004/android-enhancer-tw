@@ -21,7 +21,7 @@ adb shell settings put system screen_off_timeout 600000
 say "感測器：$(sh_ dumpsys sensorservice | grep -ioE 'linear.?acceleration|gyroscope|proximity' | sort -u | tr '\n' ' ')"
 
 pref '<string name="ui_tab">brand</string><boolean name="br_chop" value="true" /><boolean name="br_twist" value="true" /><set name="br_perapp"><string>com.android.settings|1|100</string></set>'
-open_ 6; shot brand1
+adb shell settings put secure enabled_accessibility_services $E/$E.core.EnhancerA11yService; open_ 6; shot brand1   # 強制停止會順便關掉無障礙，要重開
 want "手勢服務有在跑" "$(sh_ dumpsys activity services $E | grep -c GestureService | awk '{print ($1>0)?"yes":"no"}')" yes
 python3 ci/sensor.py walk; sleep 1; want "走路不會誤觸" $(notes 手勢：) 0
 python3 ci/sensor.py chop; sleep 2; want "劈兩下開手電筒" $(notes 開手電筒) 1
@@ -34,7 +34,7 @@ adb shell input keyevent 224; adb shell wm dismiss-keyguard; sleep 2
 say "== 每個 App 各自設定"
 adb shell input keyevent 3; sleep 2
 wl() { sh_ dumpsys power | grep -c 'SCREEN_BRIGHT_WAKE_LOCK.*WindowManager'; }
-br() { sh_ dumpsys power display | grep -iE 'BrightnessOverrideFromW|mBrightnessOverrideFromWindow|OverrideBrightness|brightnessOverride' | head -3 | tr '\n' ' '; }
+br() { (sh_ dumpsys display; sh_ dumpsys window) | grep -iE 'reason=|mBrightnessReason|windowManagerBrightnessOverride|mCurrentScreenBrightness=|screenBrightnessOverride' | sort -u | head -5 | cut -c1-110 | tr -s ' ' | tr '\n' ';'; }
 want "桌面時沒有鎖住螢幕" "$(wl)" 0; say "   亮度覆寫（桌面）：$(br)"
 adb shell am start -a android.settings.SETTINGS >/dev/null; sleep 4
 want "開「設定」時不關螢幕" "$(wl)" 1; say "   亮度覆寫（設定）：$(br)"
