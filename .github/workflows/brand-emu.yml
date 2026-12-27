@@ -1,0 +1,48 @@
+name: 廠牌特色模擬器測試
+
+# 模擬感測器數據，真的測甩手機手勢、翻面錄音、每個 App 各自設定。只測試，不發佈。
+on:
+  push:
+    branches: [ brand-features ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  emu:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with: { distribution: temurin, java-version: 17 }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: "8.11.1" }
+      - name: 編譯
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+          sudo apt-get install -y -q ffmpeg > /dev/null || true
+          gradle :app:assembleDebug --no-daemon -q 2>&1 | tee build.log; test ${PIPESTATUS[0]} = 0 || { grep '^e:' build.log | head -9 | sed 's/^/::error::/'; exit 1; }
+          cp app/build/outputs/apk/debug/app-debug.apk enhancer.apk
+      - name: 開 KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 36
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          cores: 4
+          ram-size: 4096M
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back emulated
+          script: bash ci/brand_emu.sh
+      - name: 把結果和截圖放到 ci-out 分支
+        if: always()
+        run: |
+          ls emu-out/result.txt || exit 0
+          cd emu-out && git init -q -b ci-out && git add -A && git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "測試結果 ${{ github.sha }}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" ci-out

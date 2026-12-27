@@ -35,6 +35,7 @@ class App : Application() {
         tw.local.blackbox.Guard.beforeCheck = Runnable { StrictMode.restoreIfStale(this); GuardService.sync(this) }
         tw.local.blackbox.Guard.onChanged = Runnable { GuardService.sync(this) }
         if (GuardService.wanted(this)) GuardService.sync(this)
+        if (tw.local.enhancer.feature.brand.GestureService.wanted()) tw.local.enhancer.feature.brand.GestureService.sync(this)
         // 上次若在守護中被殺掉，開啟時先把狀態還原，避免相簿一直斷網／ADB 一直關著
         bg {
             PhotoGuard.restoreIfStale(this)

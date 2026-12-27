@@ -5,6 +5,7 @@ import android.content.Intent
 import android.os.Build
 import android.service.quicksettings.Tile
 import android.service.quicksettings.TileService
+import tw.local.enhancer.feature.brand.FlipRecorder
 import tw.local.enhancer.feature.switcher.FloatingService
 import tw.local.enhancer.feature.translate.ScrollTranslator
 import tw.local.enhancer.ui.TriggerActivity
@@ -49,4 +50,9 @@ class ScrollTranslateTile : BaseTile() {
 class CircleSearchTile : BaseTile() {
     override fun onStartListening() = setState(false, "Shizuku")
     override fun onClick() = launchTrigger(TriggerActivity.ACTION_CIRCLE)
+}
+
+class FlipRecordTile : BaseTile() {
+    override fun onStartListening() = setState(FlipRecorder.standby, if (FlipRecorder.standby) "待命中" else "已關閉")
+    override fun onClick() = launchTrigger(TriggerActivity.ACTION_FLIPREC)
 }

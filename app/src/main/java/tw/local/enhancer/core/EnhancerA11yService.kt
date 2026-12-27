@@ -8,6 +8,7 @@ import android.content.IntentFilter
 import android.view.KeyEvent
 import android.view.accessibility.AccessibilityWindowInfo
 import android.view.accessibility.AccessibilityEvent
+import tw.local.enhancer.feature.brand.PerApp
 import tw.local.enhancer.feature.photoguard.PhotoGuard
 import tw.local.enhancer.feature.strict.StrictMode
 import tw.local.enhancer.feature.switcher.RecentTracker
@@ -135,6 +136,7 @@ class EnhancerA11yService : AccessibilityService() {
 
     private fun onForeground(prev: String, pkg: String) {
         RecentTracker.onForeground(this, pkg)
+        PerApp.onForeground(this, pkg)
         PhotoGuard.onForeground(this, pkg)
         StrictMode.onForeground(this, prev, pkg)
     }
@@ -177,6 +179,7 @@ class EnhancerA11yService : AccessibilityService() {
     private fun cleanup() {
         if (instance == null) return
         ScrollTranslator.stop()
+        PerApp.clear(this)
         handler.removeCallbacks(checkWindows)
         SmartCompat.evaluate("")
         TimelineFlow.detach(this)

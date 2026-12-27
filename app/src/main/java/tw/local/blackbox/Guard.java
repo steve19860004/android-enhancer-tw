@@ -71,6 +71,7 @@ public final class Guard {
             "tw.local.voicectl",       // 語音操控手機
             "tw.local.manga",          // 漫畫翻譯機
             "tw.local.riftscan",       // 激鬥峽谷戰術輔助
+            "tw.local.flashnote",      // 一鍵閃記
     };
 
     /** 沒有裝這個模組、只由百寶箱幫忙顧無障礙的 App（LINE 錄音 iQOO 版）。 */

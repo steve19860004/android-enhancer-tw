@@ -6,6 +6,7 @@ import android.widget.Toast
 import tw.local.enhancer.App
 import tw.local.enhancer.core.Perms
 import tw.local.enhancer.core.Prefs
+import tw.local.enhancer.feature.brand.FlipRecorder
 import tw.local.enhancer.feature.switcher.FloatingService
 import tw.local.enhancer.feature.tools.CircleSearch
 import tw.local.enhancer.feature.translate.ScrollTranslator
@@ -16,6 +17,7 @@ class TriggerActivity : Activity() {
         const val ACTION_EXPAND = "tw.local.enhancer.action.EXPAND"
         const val ACTION_TOGGLE_SWITCHER = "tw.local.enhancer.action.TOGGLE_SWITCHER"
         const val ACTION_TRANSLATE = "tw.local.enhancer.action.TRANSLATE"
+        const val ACTION_FLIPREC = "tw.local.enhancer.action.FLIPREC"
         const val ACTION_CIRCLE = "tw.local.enhancer.action.CIRCLE"
     }
 
@@ -41,6 +43,18 @@ class TriggerActivity : Activity() {
                     runCatching { FloatingService.start(ctx) }
                 } else {
                     Perms.openOverlay(this)
+                }
+            }
+            ACTION_FLIPREC -> when {
+                FlipRecorder.standby -> FlipRecorder.stop(ctx)
+                FlipRecorder.allowed(this) -> {
+                    FlipRecorder.start(this)
+                    Toast.makeText(ctx, "翻面錄音待命：螢幕朝下放著就開始錄", Toast.LENGTH_LONG).show()
+                }
+                else -> {
+                    Toast.makeText(ctx, "請先在百寶箱「廠牌特色」按一次開始待命，允許麥克風", Toast.LENGTH_LONG).show()
+                    Prefs.put("ui_tab", "brand")
+                    startActivity(android.content.Intent(this, MainActivity::class.java))
                 }
             }
             ACTION_TRANSLATE -> App.ui(450) { ScrollTranslator.toggle(ctx) }

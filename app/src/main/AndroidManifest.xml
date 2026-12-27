@@ -10,6 +10,11 @@
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.VIBRATE" />
+    <!-- 廠牌特色：關螢幕也能用手勢、翻面錄音 -->
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
+    <uses-feature android:name="android.hardware.microphone" android:required="false" />
     <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
@@ -106,6 +111,26 @@
                 android:value="Watches the user's own apps and restores them when the system stops them" />
         </service>
 
+        <service
+            android:name=".feature.brand.GestureService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Detects chop and twist motions to toggle the flashlight or open the camera" />
+        </service>
+        <service
+            android:name=".feature.brand.FlipRecorder"
+            android:exported="false"
+            android:foregroundServiceType="microphone" />
+        <service
+            android:name=".tiles.FlipRecordTile"
+            android:exported="true"
+            android:icon="@drawable/ic_tile"
+            android:label="翻面錄音"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter><action android:name="android.service.quicksettings.action.QS_TILE" /></intent-filter>
+        </service>
         <service
             android:name=".tiles.FanServiceTile"
             android:exported="true"

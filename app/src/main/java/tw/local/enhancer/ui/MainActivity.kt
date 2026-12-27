@@ -21,6 +21,7 @@ import org.json.JSONObject
 import tw.local.enhancer.App
 import tw.local.enhancer.core.Prefs
 import tw.local.enhancer.core.Shell
+import tw.local.enhancer.feature.brand.FlipRecorder
 import tw.local.enhancer.feature.switcher.FloatingService
 import tw.local.enhancer.feature.tools.SilentInstall
 import java.text.SimpleDateFormat
@@ -34,6 +35,7 @@ class MainActivity : Activity() {
         const val REQ_IMPORT = 102
         const val REQ_APK = 103
         const val REQ_EXPORT_APK = 104
+        const val REQ_MIC = 105
         private const val K_TAB = "ui_tab"
         /** 目前有焦點的主畫面（時間軸流程從前景 Activity 開設定頁較不會被擋） */
         @Volatile var focused: MainActivity? = null
@@ -53,13 +55,14 @@ class MainActivity : Activity() {
     }
 
     override fun onPause() {
+        FlipRecorder.onChange = null
         Prefs.unlisten(prefListener)
         super.onPause()
     }
 
     val tabs = listOf(
         "sw" to "切換器", "comm" to "通訊", "sys" to "系統", "scr" to "螢幕",
-        "act" to "互動", "priv" to "隱私/自動", "set" to "⚙ 設定"
+        "act" to "互動", "brand" to "廠牌特色", "priv" to "隱私/自動", "set" to "⚙ 設定"
     )
 
     lateinit var ui: Ui
@@ -69,6 +72,7 @@ class MainActivity : Activity() {
     private lateinit var scroll: ScrollView
     private lateinit var pages: Pages
     private lateinit var sysPages: SysPages
+    private lateinit var brandPages: BrandPages
 
     var installLog: ((String) -> Unit)? = null
 
@@ -78,6 +82,7 @@ class MainActivity : Activity() {
         ui = Ui(this)
         pages = Pages(this)
         sysPages = SysPages(this, pages)
+        brandPages = BrandPages(this)
         window.statusBarColor = ui.pageBg
         window.navigationBarColor = ui.pageBg
 
@@ -120,7 +125,14 @@ class MainActivity : Activity() {
     override fun onResume() {
         super.onResume()
         Prefs.listen(prefListener)
+        FlipRecorder.onChange = { App.ui { if (currentTab() == "brand") render() } }
         render()
+    }
+
+    override fun onRequestPermissionsResult(code: Int, perms: Array<out String>, res: IntArray) {
+        super.onRequestPermissionsResult(code, perms, res)
+        if (code != REQ_MIC) return
+        if (FlipRecorder.allowed(this)) FlipRecorder.start(this) else toast("沒有麥克風權限，不能錄音")
     }
 
     fun currentTab(): String {
@@ -162,6 +174,7 @@ class MainActivity : Activity() {
             "sys" -> { sysPages.appManage(content); pages.silentInstall(content); sysPages.apkExport(content); sysPages.dns(content); sysPages.animSpeed(content) }
             "scr" -> { sysPages.splitScreen(content); sysPages.darkMode(content); sysPages.volume(content) }
             "act" -> { pages.voice(content); pages.mapsMic(content); pages.translate(content); pages.circleSearch(content); pages.imeManager(content); pages.powerCamera(content) }
+            "brand" -> { brandPages.gestures(content); brandPages.flipRecord(content); brandPages.perApp(content) }
             "priv" -> { pages.strict(content); pages.photoGuard(content); sysPages.mockGps(content); sysPages.clicker(content); pages.timeline(content) }
             else -> { sysPages.guardHub(content); pages.settings(content) }
         }

@@ -2,7 +2,7 @@ name: Build APK
 
 on:
   push:
-    branches: [ main, blackbox ]   # blackbox＝測試分支：只編譯，不發佈
+    branches: [ main, blackbox, brand-features ]   # blackbox：只編譯；brand-features：發成測試版，不影響正式下載連結
   workflow_dispatch:
 
 permissions:
@@ -65,3 +65,15 @@ jobs:
           body: 由 GitHub Actions 自動編譯，直接下載 APK 安裝即可（固定簽章，可覆蓋更新）。
           files: out/*.apk
           make_latest: true
+
+      # 測試版：標成 Pre-release，releases/latest 還是指向正式版
+      - uses: softprops/action-gh-release@v2
+        if: github.ref == 'refs/heads/brand-features'
+        with:
+          tag_name: test-${{ github.run_number }}
+          target_commitish: ${{ github.sha }}
+          name: 測試版 ${{ github.run_number }}（廠牌特色）
+          body: 測試版，還沒在真機過夜測試。新增「廠牌特色」分頁，並包含測試中的守護中心。一般使用請下載正式版。
+          files: out/AndroidEnhancerTW.apk
+          prerelease: true
+          make_latest: false
