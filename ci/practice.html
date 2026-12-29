@@ -1,0 +1,10 @@
+<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>連點練習場</title>
+<style>*{box-sizing:border-box;-webkit-user-select:none;user-select:none}body{margin:0;padding:16px;font-family:sans-serif;background:#eef3f8;color:#17324d}
+h1{font-size:22px;margin:0 0 4px}p{margin:0 0 10px;font-size:14px}.sp{height:150px}.b{height:92px;border-radius:16px;margin-bottom:14px;display:flex;align-items:center;justify-content:flex-end;padding:0 18px;color:#fff;font-size:18px;background:#2f6fb3;touch-action:none}
+.b b{font-size:26px;margin-left:12px;min-width:44px;text-align:right}#l{background:#7650b5}#s{background:#1d7f8c}#c{background:#8a929b}#c.on{background:#1fa055}</style>
+<h1>連點練習場</h1><p>測試用畫面，不是遊戲</p><div class=sp></div>
+<div class=b id=t>點一下<b>0</b></div><div class=b id=l>長按<b>0</b></div><div class=b id=s>往右滑<b>0</b></div><div class=b id=c>變綠才點<b>0</b></div>
+<script>const $=i=>document.getElementById(i),add=i=>{const b=$(i).querySelector('b');b.textContent=+b.textContent+1};let d={};
+for(const i of ['t','l','s','c']){const e=$(i);e.addEventListener('contextmenu',x=>x.preventDefault());e.onpointerdown=x=>{e.setPointerCapture(x.pointerId);d={t:Date.now(),x:x.clientX}};
+e.onpointerup=x=>{const ms=Date.now()-d.t,dx=x.clientX-d.x;if(i=='t'&&ms<400)add(i);if(i=='l'&&ms>=600)add(i);if(i=='s'&&dx>80)add(i);if(i=='c'&&e.classList.contains('on'))add(i)}}
+setInterval(()=>$('c').classList.toggle('on'),3000)</script></html>
