@@ -1,0 +1,9 @@
+Success
+版本     versionName=1.5.0
+點一下 
+長按 
+往右滑 
+變綠才點 
+面板 36 762 192 848  / 圓點4 36 848 526 895 
+完成後：text="&#128190;" text="0" text="9:48" text="localhost:8080/practice.html" text="≡ 示範腳本" text="▶ 執行" text="☰" text="✕" text="往右滑" text="測試用畫面，不是遊戲" text="變綠才點" text="連點練習場" text="錯誤：java.lang.IllegalArgumentException: Path bounds must not be negative" text="長按" text="點一下" text="＋滑" text="＋等" text="＋長按" text="＋點" 
+當掉：0
