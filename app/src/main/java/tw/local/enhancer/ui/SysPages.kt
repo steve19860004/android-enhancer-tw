@@ -32,6 +32,7 @@ import tw.local.enhancer.feature.linefix.LineFix
 import tw.local.enhancer.feature.fcmguard.FcmGuard
 import tw.local.enhancer.feature.guard.GuardHub
 import tw.local.enhancer.feature.guard.GuardService
+import tw.local.enhancer.feature.guard.KeepAliveAudit
 import tw.local.enhancer.feature.volume.VolumeBooster
 import tw.local.enhancer.feature.mock.MockLocation
 import tw.local.enhancer.feature.msglog.MsgLog
@@ -131,9 +132,11 @@ class SysPages(private val act: MainActivity, private val pages: Pages) {
                 App.bg { val r = GuardHub.setup(act); App.ui { act.showText("設定結果", r); act.render() } }
             }
             val duty = Prefs.bool(GuardService.K_ON, true)
+            text("存活紀錄：" + GuardService.survivalSummary(), 12.5f, color = textSub)
             button(if (duty) "常駐守護：開著（按一下關掉）" else "常駐守護：關著（按一下打開）") {
                 Prefs.put(GuardService.K_ON, !duty); GuardService.sync(act); act.render()
             }
+            button("前往「OriginOS 通知保活體檢器」") { act.selectTab("comm") }
             hint("常駐守護會放一個低調的通知，讓百寶箱醒著值班。關掉的話，別的 App 被關掉可能要等到 15 分鐘左右才救得回來。")
             val hid = Guard.hidden(act)
             button(if (hid) "這些 App 在多工畫面恢復顯示" else "把這些 App 從多工畫面隱藏（避免順手滑掉）") {
@@ -143,6 +146,112 @@ class SysPages(private val act: MainActivity, private val pages: Pages) {
             button("開手機的「自啟動」設定（一定要做）") { Guard.openAutostart(act, act.packageName) }
             button("百寶箱的黑盒子紀錄") { BlackBox.open(act) }
             hint("要真的停用某個 App，請先到它的黑盒子頁關掉「自動恢復」，不然會被叫醒。使用嚴格模式或一鍵隱身的時候會自動暫停。")
+        }
+    }
+
+    // ---- OriginOS 通知保活體檢器（紅黃綠燈＋一鍵跳轉＋手動清單＋百寶箱存活追蹤）----
+    fun keepAliveAudit(root: LinearLayout) = with(ui) {
+        card(root, "🩺 OriginOS 通知保活體檢器（含百寶箱自己）") {
+            hint("自動掃描「免Root百寶箱自己」、「Google Play 服務」與常用通訊 App 的保活缺口。不用再手動翻深層設定。")
+            val statusLine = text("存活紀錄：" + GuardService.survivalSummary(), 12.5f, color = textSub)
+            val resultBox = text("體檢掃描中…", 13f, color = textMain)
+            var lastReports: List<KeepAliveAudit.AppReport> = emptyList()
+
+            fun runAudit() {
+                resultBox.text = "體檢掃描中…"
+                App.bg {
+                    val reports = KeepAliveAudit.run(act)
+                    lastReports = reports
+                    val red = reports.count { it.worst == KeepAliveAudit.Light.RED }
+                    val yellow = reports.count { it.worst == KeepAliveAudit.Light.YELLOW }
+                    val body = buildString {
+                        append("總覽：")
+                        append(if (red > 0) "🔴 ${red} 項需處理  " else "🟢 無紅燈  ")
+                        if (yellow > 0) append("🟡 ${yellow} 項待手動確認  ")
+                        append("｜手動清單 ${KeepAliveAudit.checkedCount()}/${KeepAliveAudit.MANUAL_ITEMS.size}\n\n")
+                        for (r in reports) {
+                            append("${r.worst.icon} ${r.name}\n")
+                            for (c in r.checks) append("   ${c.light.icon} ${c.label}：${c.detail}\n")
+                            append("\n")
+                        }
+                    }.trim()
+                    App.ui {
+                        statusLine.text = "存活紀錄：" + GuardService.survivalSummary()
+                        resultBox.text = body
+                    }
+                }
+            }
+
+            runAudit()
+
+            button("重新體檢", primary = true) { runAudit() }
+            button("選擇要一起體檢的 App") {
+                AppPicker.show(
+                    act,
+                    "要納入體檢的 App",
+                    KeepAliveAudit.customApps(act),
+                    extra = KeepAliveAudit.DEFAULT_TARGETS
+                ) { picked ->
+                    KeepAliveAudit.saveCustomApps(picked)
+                    runAudit()
+                }
+            }
+            button("複製診斷報告（貼給 AI／論壇）") {
+                val txt = if (lastReports.isNotEmpty()) KeepAliveAudit.reportText(act, lastReports)
+                else "請先等待體檢完成再複製"
+                val cm = act.getSystemService(android.content.ClipboardManager::class.java)
+                cm?.setPrimaryClip(android.content.ClipData.newPlainText("keepalive_audit", txt))
+                act.toast("已複製體檢報告")
+            }
+
+            text("一鍵直達深層系統設定（${LineFix.brand().label}）", bold = true)
+            button("百寶箱：加入電池最佳化白名單（直接彈窗）") { KeepAliveAudit.requestIgnoreBatteryOpt(act) }
+            button("百寶箱：自啟動管理") { go(KeepAliveAudit.autostartIntents(act.packageName)) }
+            button("百寶箱：允許後台高耗電／電池設定") { go(KeepAliveAudit.batteryIntents(act, act.packageName)) }
+            button("百寶箱：通知設定（勿關常駐通知）") { go(KeepAliveAudit.notifIntents(act.packageName)) }
+            button("Google Play 服務：通知權限設定") { go(KeepAliveAudit.gmsNotifIntents()) }
+            button("Google Play 服務：耗電設定") { go(KeepAliveAudit.batteryIntents(act, LineFix.GMS)) }
+            button("LINE：自啟動管理") { go(KeepAliveAudit.autostartIntents(LineFix.LINE)) }
+            button("LINE：允許後台高耗電／電池設定") { go(KeepAliveAudit.batteryIntents(act, LineFix.LINE)) }
+            button("LINE：通知設定") { go(KeepAliveAudit.notifIntents(LineFix.LINE)) }
+
+            text("手動確認清單（系統不給 App 讀取的項目）", bold = true)
+            for (m in KeepAliveAudit.MANUAL_ITEMS) {
+                val cb = android.widget.CheckBox(act).apply {
+                    text = m.label
+                    textSize = 13.5f
+                    setTextColor(textMain)
+                    isChecked = KeepAliveAudit.checked(m.id)
+                    setOnCheckedChangeListener { _, isChecked -> KeepAliveAudit.setChecked(m.id, isChecked) }
+                }
+                addView(cb)
+                val row = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+                row.addView(TextView(act).apply {
+                    text = m.tip; textSize = 12f; setTextColor(textSub)
+                    setPadding(dp(28), 0, dp(8), dp(6))
+                }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+                if (m.action != "manual") {
+                    row.addView(TextView(act).apply {
+                        text = "前往設定 →"; textSize = 12f; setTextColor(accent)
+                        setPadding(dp(6), dp(2), dp(4), dp(6))
+                        setOnClickListener {
+                            when (m.action) {
+                                "hub_auto" -> go(KeepAliveAudit.autostartIntents(act.packageName))
+                                "hub_bat" -> go(KeepAliveAudit.batteryIntents(act, act.packageName))
+                                "gms_notif" -> go(KeepAliveAudit.gmsNotifIntents())
+                                "bat_all" -> go(KeepAliveAudit.batteryOverviewIntents())
+                            }
+                        }
+                    })
+                }
+                addView(row)
+            }
+            button("重置百寶箱存活計數") {
+                GuardService.resetStats()
+                statusLine.text = "存活紀錄：" + GuardService.survivalSummary()
+                act.toast("已重置存活計數")
+            }
+            hint("提示：若你沒重開機，但「被系統重啟」次數一直增加，代表 OriginOS 仍在後台砍百寶箱；請優先檢查上面的紅燈與多工加鎖。")
         }
     }
 
